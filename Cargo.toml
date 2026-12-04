@@ -86,3 +86,7 @@ harness = false
 [[bench]]
 name = "docgen"
 harness = false
+
+# TEMP: point full_moon at fork until Luau export values support is released
+[patch.crates-io]
+full_moon = { git = "https://github.com/tommyscholly/full-moon", branch = "luau-export-values" }
