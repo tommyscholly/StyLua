@@ -1659,6 +1659,86 @@ pub fn format_exported_type_function(
         .with_type_function(type_function)
 }
 
+/// Formats the `export` keyword of an `export local`, `export const` or `export function` statement.
+///
+/// `next_token` is the keyword following `export` (`local`, `const` or `function`). Any comments
+/// between `export` and `next_token` (i.e. the trailing trivia of `export` and the leading trivia of
+/// `next_token`) are moved onto the trailing trivia of the returned `export` token, so the caller
+/// must strip the leading trivia of `next_token` before formatting it.
+///
+/// Comments are kept inline where possible. A single-line comment forces whatever follows it onto
+/// a new line, at the same indent level as the statement.
+///
+/// Returns the formatted `export` token, and the shape to use for the rest of the statement.
+pub fn format_export_keyword(
+    ctx: &Context,
+    export_token: &TokenReference,
+    next_token: &TokenReference,
+    shape: Shape,
+) -> (TokenReference, Shape) {
+    let leading_trivia = vec![create_indent_trivia(ctx, shape)];
+
+    let formatted_export_token = format_symbol(
+        ctx,
+        &export_token.update_trailing_trivia(FormatTriviaType::Replace(vec![])),
+        &TokenReference::new(
+            vec![],
+            Token::new(TokenType::Identifier {
+                identifier: "export".into(),
+            }),
+            vec![],
+        ),
+        shape,
+    );
+
+    let mut trailing_trivia = Vec::new();
+    let mut on_new_line = false;
+    let mut moved_to_new_line = false;
+    for comment in comments(
+        export_token
+            .trailing_trivia()
+            .chain(next_token.leading_trivia()),
+    ) {
+        trailing_trivia.push(if on_new_line {
+            create_indent_trivia(ctx, shape)
+        } else {
+            Token::new(TokenType::spaces(1))
+        });
+
+        on_new_line = matches!(comment.token_type(), TokenType::SingleLineComment { .. });
+        trailing_trivia.push(comment);
+
+        if on_new_line {
+            trailing_trivia.push(create_newline_trivia(ctx));
+            moved_to_new_line = true;
+        }
+    }
+    trailing_trivia.push(if on_new_line {
+        create_indent_trivia(ctx, shape)
+    } else {
+        Token::new(TokenType::spaces(1))
+    });
+
+    let formatted_export_token =
+        formatted_export_token.update_trailing_trivia(FormatTriviaType::Replace(trailing_trivia));
+
+    let shape = if moved_to_new_line {
+        // The rest of the statement starts on a fresh line, at the current indent level
+        shape.reset()
+    } else {
+        // "export " plus any inline multiline comments
+        shape
+            + strip_leading_trivia(&formatted_export_token)
+                .to_string()
+                .len()
+    };
+
+    (
+        formatted_export_token.update_leading_trivia(FormatTriviaType::Append(leading_trivia)),
+        shape,
+    )
+}
+
 pub fn const_keyword_token_ref() -> TokenReference {
     TokenReference::new(
         vec![],

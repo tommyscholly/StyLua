@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Luau: Added support for exporting values from a module with `export local`, `export const` and `export function` (e.g. `export local x = 1`, `export function f() end`)
+
+### Changed
+
+- Updated internal parser `full-moon` to v3.1.0
+
 ## [2.6.0] - 2026-10-10
 
 ### Added
