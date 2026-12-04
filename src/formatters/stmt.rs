@@ -37,7 +37,7 @@ use crate::{
     shape::Shape,
 };
 #[cfg(feature = "luau")]
-use full_moon::ast::luau::IfConditionBinding;
+use full_moon::ast::luau::ConditionBinding;
 use full_moon::{
     ast::{
         punctuated::Punctuated, Block, Call, Do, ElseIf, Expression, FunctionArgs, FunctionCall,
@@ -343,11 +343,11 @@ fn should_indent_further<'a>(trivia: impl Iterator<Item = &'a Token>, shape: Sha
 #[cfg(feature = "luau")]
 fn hang_if_condition_binding(
     ctx: &Context,
-    binding: IfConditionBinding,
+    binding: ConditionBinding,
     shape: Shape,
     hang_condition: bool,
     keyword_has_comments: bool,
-) -> IfConditionBinding {
+) -> ConditionBinding {
     let newline = vec![create_newline_trivia(ctx)];
     let equal_token = if !hang_condition {
         binding.equal_token().to_owned()
